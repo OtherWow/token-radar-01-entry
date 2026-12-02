@@ -1,6 +1,4 @@
-// Meridian Token Launch Radar — Interactive Research Dashboard (dashboard/app.js)
-// Renders the 758-protocol 4-lane ledger, live self-check integrity strip, LOO-CV & walk-forward
-// ablation evidence, multi-dimensional filters, wallet-size simulator, and per-protocol detail drawer.
+// Meridian Pre-Token Launch Radar — Interactive Research Dashboard (dashboard/app.js)
 (function () {
   'use strict';
 
@@ -11,7 +9,7 @@
   var root = document.getElementById('radar-root');
   var integrity = MODEL.verifyBoardIntegrity(DATA);
 
-  var state = { view: 'all', q: '', category: 'all', chain: 'all', verdict: 'all', sort: 'implied', dir: -1, wallet: 0, dropPct: 22, basis: 'ev', selected: null };
+  var state = { view: 'all', q: '', category: 'all', chain: 'all', verdict: 'all', sort: 'implied', dir: -1, wallet: 0, dropPct: 22, basis: 'ev', ablationTab: 'val', selected: null };
 
   function fmtUsd(n) {
     if (n === null || n === undefined || !isFinite(n)) return 'n/a';
@@ -50,7 +48,7 @@
   function svgBlock(m) { var w = document.createElement('div'); w.innerHTML = m; return w.firstElementChild; }
 
   function readHash() {
-    Object.assign(state, { view: 'all', q: '', category: 'all', chain: 'all', verdict: 'all', sort: 'implied', dir: -1, wallet: 0, dropPct: 22, basis: 'ev', selected: null });
+    Object.assign(state, { view: 'all', q: '', category: 'all', chain: 'all', verdict: 'all', sort: 'implied', dir: -1, wallet: 0, dropPct: 22, basis: 'ev', ablationTab: 'val', selected: null });
     scrim.setAttribute('hidden', 'hidden');
     var raw = window.location.hash.replace(/^#/, '');
     if (!raw) return;
@@ -65,6 +63,7 @@
     if (p.get('wallet')) state.wallet = Number(p.get('wallet')) || 0;
     if (p.get('drop')) state.dropPct = Number(p.get('drop')) || 22;
     if (p.get('basis') === 'standalone') state.basis = 'standalone';
+    if (p.get('tab') === 'odds') state.ablationTab = 'odds';
     if (p.get('p')) state.selected = p.get('p');
   }
 
@@ -80,6 +79,7 @@
     if (state.wallet > 0) p.set('wallet', String(state.wallet));
     if (state.dropPct !== 22) p.set('drop', String(state.dropPct));
     if (state.basis !== 'ev') p.set('basis', state.basis);
+    if (state.ablationTab !== 'val') p.set('tab', state.ablationTab);
     if (state.selected) p.set('p', state.selected);
     var s = p.toString();
     window.history.replaceState(null, '', s ? '#' + s : window.location.pathname + window.location.search);
@@ -91,11 +91,8 @@
 
   /** Build inline SVG log-log scatter comparing LOO-CV blind predictions against actual live Mcap. */
   function renderCalibrationSvg(points) {
-    var w = 104;
-    var h = 108;
-    var pad = 12;
-    var minL = Math.log10(1e6);
-    var maxL = Math.log10(2e9);
+    var w = 126, h = 112, pad = 13;
+    var minL = Math.log10(1e6), maxL = Math.log10(2e9);
     var scaleX = function (v) {
       var l = Math.max(minL, Math.min(maxL, Math.log10(Math.max(5e5, v))));
       return pad + ((l - minL) / (maxL - minL)) * (w - pad * 1.6);
@@ -105,19 +102,17 @@
       return h - pad - ((l - minL) / (maxL - minL)) * (h - pad * 1.75);
     };
     var dots = points.map(function (pt) {
-      var cx = scaleX(pt.loo_pred_usd).toFixed(1);
-      var cy = scaleY(pt.actual_mcap_usd).toFixed(1);
+      var cx = scaleX(pt.loo_pred_usd).toFixed(1), cy = scaleY(pt.actual_mcap_usd).toFixed(1);
       var col = pt.sector === 'allocators_staking' ? '#9a5b13' : pt.sector === 'trading_infra' ? '#1b4d6e' : '#0b6b4f';
-      return '<circle cx="' + cx + '" cy="' + cy + '" r="2.1" fill="' + col + '" fill-opacity="0.76"/>';
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="2.2" fill="' + col + '" fill-opacity="0.76"/>';
     }).join('');
-    var x1 = scaleX(1e6).toFixed(1), y1 = scaleY(1e6).toFixed(1);
-    var x2 = scaleX(2e9).toFixed(1), y2 = scaleY(2e9).toFixed(1);
+    var x1 = scaleX(1e6).toFixed(1), y1 = scaleY(1e6).toFixed(1), x2 = scaleX(2e9).toFixed(1), y2 = scaleY(2e9).toFixed(1);
     return svgBlock(
-      '<svg class="calib-svg" viewBox="0 0 104 108" role="img" aria-label="LOO-CV predicted versus actual market cap log-log scatter">' +
+      '<svg class="calib-svg" viewBox="0 0 126 112" role="img" aria-label="LOO-CV predicted versus actual market cap log-log scatter">' +
       '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#a39d90" stroke-width="1" stroke-dasharray="3,2"/>' +
       dots +
-      '<text x="5" y="10" font-size="7.8" fill="#5e6762" font-family="monospace">LOO vs Live (N=' + points.length + ')</text>' +
-      '<text x="34" y="104" font-size="7.5" fill="#5e6762" font-family="monospace">y = x parity</text>' +
+      '<text x="6" y="11" font-size="8.3" fill="#5e6762" font-family="monospace">Actual vs LOO (N=' + points.length + ')</text>' +
+      '<text x="45" y="108" font-size="8" fill="#5e6762" font-family="monospace">y = x parity</text>' +
       '</svg>'
     );
   }
@@ -251,20 +246,26 @@
       })
     );
 
-    // Card 2: Simultaneous Twice-Held-Out Validation for Value (Stage A) AND No-Token Survival (Stage B)
+    // Card 2: Spacious Twice-Held-Out Validation (Value LOO+5-Blk & No-Token Age 5-CV+7-Blk)
     var v = DATA.validation;
-    var valTbl = buildMiniAblation('A: Value (N=' + v.clean_priced_n + ')', 'LOO', '5-Blk', v.value_ablation, true);
-    var oddsTbl = buildMiniAblation('B: Survival (N=' + v.odds_pool_n + ')', '5-CV', '7-Blk', v.odds_ablation, false);
+    var isVal = state.ablationTab === 'val';
+    var activeTbl = isVal
+      ? buildMiniAblation('Value Term (N=' + v.clean_priced_n + ' peers)', 'LOO', '5-Blk', v.value_ablation, true)
+      : buildMiniAblation('No-Token Term (N=' + v.odds_pool_n + ' peers)', '5-CV', '7-Blk', v.odds_ablation, false);
 
     var cardValidation = el('section', { class: 'card', 'aria-label': 'Twice-held-out model validation' },
       el('div', { class: 'kicker' },
-        el('span', { text: '2 · Twice-Held-Out Peer & Survival Proof' }),
-        el('b', { text: 'TVL + 7d Growth + No-Token Age all KEPT' })
+        el('span', { text: '2 · Twice-Held-Out Peer Calibration' }),
+        el('div', { class: 'seg-group' },
+          el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': isVal ? 'true' : 'false', text: 'Value (LOO+5-Blk)',
+            onclick: function () { state.ablationTab = 'val'; writeHash(); render(); } }),
+          el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': !isVal ? 'true' : 'false', text: 'No-Token Age (2xCV)',
+            onclick: function () { state.ablationTab = 'odds'; writeHash(); render(); } })
+        )
       ),
       el('div', { class: 'calib-wrap' },
         renderCalibrationSvg(v.calibration_points),
-        valTbl,
-        oddsTbl
+        activeTbl
       )
     );
 
@@ -278,13 +279,13 @@
 
     var cardFormula = el('section', { class: 'card', 'aria-label': 'Valuation equation and farm verdicts' },
       el('div', { class: 'kicker' },
-        el('span', { text: '3 · Stated Formula & Farm Verdicts' }),
+        el('span', { text: '3 · Stated Model & Farm Verdicts' }),
         el('b', { text: f.version })
       ),
       el('div', { class: 'eq-box' },
         el('div', { text: 'V_peer = exp(' + f.intercept.toFixed(2) + ' + ' + f.tvl_slope.toFixed(2) + '*ln(TVL/$50M) + u_cat + ' + f.flow_weight.toFixed(2) + '*s7d)' }),
-        el('div', { text: 'P_launch = d_sub * [p_inf*(1-G(age))/(1-p_inf*G(age))] * (1+0.14*s7d)' }),
-        el('div', { text: 'Implied_EV = round(V_peer * P_launch) · mkt 7d ' + f.market_median_7d.toFixed(1) + '%' })
+        el('div', { text: 'W_age = d_sub * [p_cat*(1-G(age))/(1-p_cat*G(age))] * (1+0.14*s7d)' }),
+        el('div', { text: 'Implied_USD = round(V_peer * W_age) · mkt 7d med ' + f.market_median_7d.toFixed(1) + '%' })
       ),
       el('div', { class: 'verdict-strip' },
         verdictChip('PRIORITY', 'Priority >=$45/h', vCounts.PRIORITY, 'priority'),
@@ -621,52 +622,30 @@
       el('div', { class: 'drawer-grid' },
         // Left column: Exact Valuation + Survival Math + Nearest Live Peers
         el('div', { class: 'sub-card' },
-          el('h3', { text: 'Valuation & Survival Audit (recomputeImpliedValue)' }),
+          el('h3', { text: 'Valuation & No-Token Age Audit (recomputeImpliedValue)' }),
           el('div', { class: 'kv-list' },
             kvRow('Snapshot TVL & 7d flow', fmtUsd(row.tvl_usd) + ' (' + fmtPct(row.change_7d) + ', ' + fmtPct(row.excess_7d) + ' vs mkt)'),
             kvRow('Huber base + TVL^' + DATA.fitted.tvl_slope.toFixed(2), mt.log_base.toFixed(2) + ' + (' + mt.tvl_term.toFixed(2) + ')'),
-            kvRow('Sector / Category / 7d shift', (mt.sector_adj >= 0 ? '+' : '') + mt.sector_adj.toFixed(2) + ' / ' + (mt.category_adj >= 0 ? '+' : '') + mt.category_adj.toFixed(2) + ' / ' + (mt.flow_term >= 0 ? '+' : '') + mt.flow_term.toFixed(3)),
+            kvRow('Sector / Cat / 7d shift', (mt.sector_adj >= 0 ? '+' : '') + mt.sector_adj.toFixed(2) + ' / ' + (mt.category_adj >= 0 ? '+' : '') + mt.category_adj.toFixed(2) + ' / ' + (mt.flow_term >= 0 ? '+' : '') + mt.flow_term.toFixed(3)),
             kvRow('Peer Standalone Mcap (V_peer)', fmtExactUsd(row.standalone_mcap_usd)),
-            kvRow('Peer token rate / age CDF', Math.round(mt.eventual_token_prob * 100) + '% / ' + Math.round(mt.launched_by_age_cdf * 100) + '%'),
-            kvRow('Conditional Launch Odds', (row.launch_odds * 100).toFixed(1) + '%' + (mt.sub_protocol_factor < 1 ? ' (x0.35 sub)' : '')),
-            kvRow('Implied Launch EV (board)', fmtExactUsd(row.implied_value_usd) + (check.implied === row.implied_value_usd ? ' == JS' : ''), true)
+            kvRow('Cat token rate / age CDF', Math.round(mt.eventual_token_prob * 100) + '% / ' + Math.round(mt.launched_by_age_cdf * 100) + '%'),
+            kvRow('Peer Tokenization Factor (W_age)', (row.launch_odds * 100).toFixed(1) + '%' + (mt.sub_protocol_factor < 1 ? ' (x0.35 sub)' : '')),
+            kvRow('Implied Value (board.json)', fmtExactUsd(row.implied_value_usd) + (check.implied === row.implied_value_usd ? ' == JS' : ''), true)
           ),
           el('h3', { text: '4 Nearest Inlier Priced Peers (Actual vs Blind LOO)' }),
           el('table', { class: 'peers-mini' },
-            el('thead', null, el('tr', null,
-              el('th', { text: 'Live Peer' }),
-              el('th', { text: 'Category' }),
-              el('th', { class: 'right', text: 'TVL' }),
-              el('th', { class: 'right', text: 'Mcap' }),
-              el('th', { class: 'right', text: 'LOO' }),
-              el('th', { class: 'right', text: 'M/TVL' })
-            )),
+            el('thead', null, el('tr', null, el('th', { text: 'Live Peer' }), el('th', { text: 'Category' }), el('th', { class: 'right', text: 'TVL' }), el('th', { class: 'right', text: 'Mcap' }), el('th', { class: 'right', text: 'LOO' }), el('th', { class: 'right', text: 'M/TVL' }))),
             el('tbody', null, (row.nearest_peers || []).map(function (p) {
-              return el('tr', null,
-                el('td', { text: p.name }),
-                el('td', { text: p.category }),
-                el('td', { class: 'num right', text: fmtUsd(p.tvl_usd) }),
-                el('td', { class: 'num right', text: fmtUsd(p.mcap_usd) }),
-                el('td', { class: 'num right', text: fmtUsd(p.loo_pred_usd) }),
-                el('td', { class: 'num right', text: p.multiple.toFixed(2) + 'x' })
-              );
+              return el('tr', null, el('td', { text: p.name }), el('td', { text: p.category }), el('td', { class: 'num right', text: fmtUsd(p.tvl_usd) }), el('td', { class: 'num right', text: fmtUsd(p.mcap_usd) }), el('td', { class: 'num right', text: fmtUsd(p.loo_pred_usd) }), el('td', { class: 'num right', text: p.multiple.toFixed(2) + 'x' }));
             }))
           )
         ),
-
-        // Right column: Net Farm Waterfall & Interactive Basis Toggle
         el('div', { class: 'sub-card' },
           el('div', { class: 'kicker' },
             el('h3', { text: 'Costed Farm Waterfall ($' + farm.capital_usd + ' · ' + farm.airdrop_pool_pct + '% float)' }),
             el('div', { class: 'seg-group' },
-              el('button', {
-                type: 'button', class: 'seg-btn', 'aria-pressed': state.basis === 'ev' ? 'true' : 'false',
-                text: 'EV Basis', onclick: function () { state.basis = 'ev'; writeHash(); render(); }
-              }),
-              el('button', {
-                type: 'button', class: 'seg-btn', 'aria-pressed': state.basis === 'standalone' ? 'true' : 'false',
-                text: 'Peer Mcap', onclick: function () { state.basis = 'standalone'; writeHash(); render(); }
-              })
+              el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': state.basis === 'ev' ? 'true' : 'false', text: 'EV Basis', onclick: function () { state.basis = 'ev'; writeHash(); render(); } }),
+              el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': state.basis === 'standalone' ? 'true' : 'false', text: 'Peer Mcap', onclick: function () { state.basis = 'standalone'; writeHash(); render(); } })
             )
           ),
           renderWaterfallSvg(farm),
@@ -680,59 +659,33 @@
           el('p', { class: 'proto-meta', text: farm.verdict_reason })
         )
       ),
-
-      // Full 8-step costed execution plan
       el('div', { class: 'plan-box' },
         el('div', { class: 'plan-head' },
           el('h3', { text: 'Concrete ' + farm.steps.length + '-Step Execution Plan (Day · Action · Tx · Cost · Time)' }),
           el('span', { class: 'proto-meta num', text: 'Total: ' + farm.total_txs + ' txs · $' + farm.total_cost_usd.toFixed(2) + ' cost · ' + farm.active_minutes + 'm active' })
         ),
         el('ol', { class: 'step-list' }, farm.steps.map(function (s, idx) {
-          return el('li', { class: 'step-item' },
-            el('span', { class: 'step-day', text: (idx + 1) + '. ' + s.day }),
-            el('span', { class: 'step-act', text: s.action }),
-            el('span', { class: 'step-cost', text: s.tx_count + ' tx · $' + s.cost_usd.toFixed(2) + ' · ' + s.active_min + 'm' })
-          );
+          return el('li', { class: 'step-item' }, el('span', { class: 'step-day', text: (idx + 1) + '. ' + s.day }), el('span', { class: 'step-act', text: s.action }), el('span', { class: 'step-cost', text: s.tx_count + ' tx · $' + s.cost_usd.toFixed(2) + ' · ' + s.active_min + 'm' }));
         }))
       )
     );
-
     scrim.appendChild(drawer);
     scrim.removeAttribute('hidden');
   }
 
   function kvRow(k, v, isTotal) {
-    return el('div', { class: 'kv-row' + (isTotal ? ' total' : '') },
-      el('span', { text: k }),
-      el('b', { class: 'num', text: v })
-    );
+    return el('div', { class: 'kv-row' + (isTotal ? ' total' : '') }, el('span', { text: k }), el('b', { class: 'num', text: v }));
   }
 
   function render() {
     root.textContent = '';
-    var page = el('div', { class: 'page' },
-      renderMasthead(),
-      renderDeck(),
-      renderToolbar(),
-      state.view === 'live'
-        ? renderLivePeersTable()
-        : state.view === 'aside'
-          ? renderSetAsideTable()
-          : renderPreTokenBoard()
-    );
-    root.appendChild(page);
+    root.appendChild(el('div', { class: 'page' }, renderMasthead(), renderDeck(), renderToolbar(), state.view === 'live' ? renderLivePeersTable() : state.view === 'aside' ? renderSetAsideTable() : renderPreTokenBoard()));
     root.appendChild(scrim);
     root.setAttribute('aria-busy', 'false');
     if (state.selected) openProtocolDetail(state.selected);
   }
 
-  readHash();
-  render();
-  window.addEventListener('hashchange', function () {
-    readHash();
-    render();
-  });
-  window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && state.selected) closeDetail();
-  });
+  readHash(); render();
+  window.addEventListener('hashchange', function () { readHash(); render(); });
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.selected) closeDetail(); });
 })();

@@ -207,20 +207,8 @@
   }
 
   return {
-    LOG_50M: LOG_50M,
-    ageDaysOf: ageDaysOf,
-    recordsToken: recordsToken,
-    setAsideReason: setAsideReason,
-    effectiveCategory: effectiveCategory,
-    sectorOf: sectorOf,
-    flowOutperformance: flowOutperformance,
-    evaluateAgeCdf: evaluateAgeCdf,
-    recomputeStandaloneMcap: recomputeStandaloneMcap,
-    recomputeBayesianLaunchOdds: recomputeBayesianLaunchOdds,
-    recomputeImpliedValue: recomputeImpliedValue,
-    chainCostProfile: chainCostProfile,
-    computeDilutionUnits: computeDilutionUnits,
-    recomputeFarmForWallet: recomputeFarmForWallet,
-    verifyBoardIntegrity: verifyBoardIntegrity
+    LOG_50M, ageDaysOf, recordsToken, setAsideReason, effectiveCategory, sectorOf,
+    flowOutperformance, evaluateAgeCdf, recomputeStandaloneMcap, recomputeBayesianLaunchOdds,
+    recomputeImpliedValue, chainCostProfile, computeDilutionUnits, recomputeFarmForWallet, verifyBoardIntegrity
   };
 });
