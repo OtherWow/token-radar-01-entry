@@ -157,6 +157,6 @@ writeFileSync(join(outDir, 'dossier.json'), dossierBytes);
 
 process.stdout.write(
   `meridian-radar: ${radar.counts.total_protocols} protocols -> ${radar.counts.ranked_pre_token} ranked (${radar.counts.watchlist} watchlist, ${radar.counts.early_below_floor} early, ${radar.counts.unlisted_sub_protocols} sub-modules), ${radar.counts.set_aside_wrappers} set-aside, ${radar.counts.live_tokens} live\n` +
-    `meridian-radar: LOO blind error x${radar.validation.model_loo_mae_x} (med x${radar.validation.model_loo_med_x}) vs starter x${radar.validation.starter_loo_mae_x}; walk-forward x${radar.validation.model_wf_mae_x} vs starter x${radar.validation.starter_wf_mae_x}\n` +
+    `meridian-radar: LOO blind med x${radar.validation.model_loo_med_x} (MAE x${radar.validation.model_loo_mae_x}) vs starter med x${radar.validation.starter_loo_med_x}; 5-block med x${radar.validation.model_blk5_med_x} (MAE x${radar.validation.model_blk5_mae_x})\n` +
     `meridian-radar: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shots.length} images), dossier.json (${dossierBytes.byteLength} bytes)\n`,
 );
